@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local Codex build snapshots are generated artifacts, not source files.
     ".codex-build-check/**",
+    "ai/agent/visual_composer/dist/**",
+    "ai/agent/visual_composer/.cache/**",
   ]),
 ]);
 

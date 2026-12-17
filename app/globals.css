@@ -25,6 +25,222 @@
   --admin-scrollbar-track: rgba(255, 255, 255, 0.02);
 }
 
+.business-onboarding-page,
+.business-profile-page,
+.business-admin-page {
+  gap: 24px;
+}
+
+.business-diagnostic-shell {
+  display: grid;
+  gap: 18px;
+  margin: 0 auto;
+  max-width: 820px;
+  width: 100%;
+}
+
+.business-diagnostic-head,
+.business-question-card,
+.business-empty-state,
+.business-profile-hero,
+.business-state-card,
+.business-admin-head,
+.business-admin-card {
+  min-width: 0;
+}
+
+.business-diagnostic-head h1,
+.business-profile-hero h1,
+.business-empty-state h1,
+.business-admin-head h1 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 0.98;
+  margin: 8px 0 12px;
+}
+
+.business-diagnostic-head p,
+.business-empty-state .panel-copy,
+.business-profile-hero .panel-copy,
+.business-admin-head .panel-copy {
+  color: var(--muted);
+  max-width: 720px;
+}
+
+.business-progress {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.business-progress__meta {
+  color: var(--muted);
+  display: flex;
+  font-size: 0.92rem;
+  justify-content: space-between;
+}
+
+.business-question-card {
+  display: grid;
+  gap: 16px;
+}
+
+.business-question-card h2,
+.business-state-card h2,
+.business-admin-card h2 {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  margin: 0;
+}
+
+.business-option-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.business-option {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  min-height: 54px;
+  padding: 14px 16px;
+  text-align: left;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.business-option:hover,
+.business-option:focus-visible,
+.business-option--selected {
+  border-color: rgba(15, 98, 254, 0.45);
+  box-shadow: 0 10px 28px rgba(15, 98, 254, 0.12);
+  outline: none;
+}
+
+.business-option--selected {
+  background: rgba(236, 245, 255, 0.96);
+}
+
+.business-input {
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 8px;
+  font: inherit;
+  min-height: 54px;
+  padding: 0 16px;
+  width: 100%;
+}
+
+.business-diagnostic-actions {
+  align-items: center;
+  background: rgba(247, 249, 252, 0.92);
+  bottom: 0;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 14px 0;
+  position: sticky;
+  z-index: 5;
+}
+
+.business-feedback {
+  white-space: pre-line;
+}
+
+.business-profile-layout,
+.business-admin-list {
+  display: grid;
+  gap: 18px;
+}
+
+.business-summary-grid,
+.business-state-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-top: 18px;
+}
+
+.business-summary-item {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+
+.business-summary-item span,
+.business-mini-summary span {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.business-summary-item strong {
+  font-size: 1rem;
+}
+
+.business-mini-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.business-mini-summary span {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 999px;
+  padding: 7px 10px;
+}
+
+.dashboard-business-card {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.business-admin-card {
+  display: grid;
+  gap: 16px;
+}
+
+.business-admin-json summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.business-admin-json pre {
+  background: #101820;
+  border-radius: 8px;
+  color: #f8fafc;
+  margin: 10px 0 0;
+  overflow: auto;
+  padding: 14px;
+}
+
+@media (max-width: 720px) {
+  .business-option-grid,
+  .business-summary-grid,
+  .business-state-list,
+  .dashboard-business-card {
+    grid-template-columns: 1fr;
+  }
+
+  .business-diagnostic-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .business-diagnostic-actions .primary-button,
+  .business-diagnostic-actions .secondary-button,
+  .dashboard-business-card .primary-button {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

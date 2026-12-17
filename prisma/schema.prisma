@@ -35,39 +35,94 @@ enum AiAssistantRequestStatus {
   CLOSED
 }
 
+enum BusinessProfileStatus {
+  DRAFT
+  COMPLETE
+}
+
+enum BusinessDiagnosticStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
 model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
   passwordHash String
   name         String?
-  role         UserRole  @default(USER)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  role         UserRole @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   enrollments          Enrollment[]
   lessonActivityEvents LessonActivityEvent[]
   lessonProgress       LessonProgress[]
   orders               Order[]
   aiAssistantRequests  AiAssistantRequest[]
+  businessProfile      BusinessProfile?
+  businessDiagnostics  BusinessDiagnostic[]
+}
+
+model BusinessProfile {
+  id                Int                   @id @default(autoincrement())
+  userId            Int                   @unique
+  companyName       String?
+  industryKey       String?
+  industryOther     String?
+  businessModelKey  String?
+  employeeRangeKey  String?
+  customerTypeKey   String?
+  geographyScopeKey String?
+  city              String?
+  website           String?
+  profileStatus     BusinessProfileStatus @default(DRAFT)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  diagnostics BusinessDiagnostic[]
+
+  @@index([profileStatus, updatedAt])
+}
+
+model BusinessDiagnostic {
+  id                Int                      @id @default(autoincrement())
+  userId            Int
+  businessProfileId Int
+  schemaVersion     Int
+  status            BusinessDiagnosticStatus @default(IN_PROGRESS)
+  answers           Json
+  signals           Json?
+  completionPercent Int                      @default(0)
+  startedAt         DateTime                 @default(now())
+  completedAt       DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, updatedAt])
+  @@index([businessProfileId, status, updatedAt])
 }
 
 model AiAssistantRequest {
-  id          Int                      @id @default(autoincrement())
-  userId      Int?
-  name        String
-  contact     String
+  id           Int                      @id @default(autoincrement())
+  userId       Int?
+  name         String
+  contact      String
   businessType String
-  pain        String
-  tasks       Json
-  channels    Json
-  comment     String?
-  adminNote   String?
-  status      AiAssistantRequestStatus @default(NEW)
-  n8nStatus   String?
-  n8nResponse Json?
-  payload     Json
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
+  pain         String
+  tasks        Json
+  channels     Json
+  comment      String?
+  adminNote    String?
+  status       AiAssistantRequestStatus @default(NEW)
+  n8nStatus    String?
+  n8nResponse  Json?
+  payload      Json
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -106,26 +161,26 @@ model Course {
 }
 
 model Lesson {
-  id          Int      @id @default(autoincrement())
-  courseId    Int
-  title       String
-  slug        String
-  description String?
-  content     String?
-  videoUrl    String?
-  videoProvider String?
-  homeworkTitle String?
-  homeworkPrompt String?
-  homeworkType String?
+  id              Int      @id @default(autoincrement())
+  courseId        Int
+  title           String
+  slug            String
+  description     String?
+  content         String?
+  videoUrl        String?
+  videoProvider   String?
+  homeworkTitle   String?
+  homeworkPrompt  String?
+  homeworkType    String?
   homeworkOptions Json?
-  position    Int
-  isPreview   Boolean  @default(false)
-  isPublished Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  position        Int
+  isPreview       Boolean  @default(false)
+  isPublished     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   activityEvents LessonActivityEvent[]
-  course         Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course         Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
   progress       LessonProgress[]
 
   @@unique([courseId, slug])
