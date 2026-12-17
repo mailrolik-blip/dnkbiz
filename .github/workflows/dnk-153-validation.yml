@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [staging/dnk-mvp-153-integration]
+    branches: [staging/dnk-mvp-153-integration, feature/vozrozhdenie-catalog]
 
 permissions:
   contents: read

@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from 'next';
 import { revalidatePath } from 'next/cache';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import AdminDashboardClient from '@/components/admin-dashboard-client';
@@ -386,6 +387,9 @@ export default async function AdminPage() {
 
   return (
     <main className="page-shell admin-page-shell">
+      <nav aria-label="Каталог образовательных программ">
+        <Link className="secondary-button" href="/admin/education-programs">Каталог «Возрождение»</Link>
+      </nav>
       <AdminDashboardClient
         adminActions={{
           deleteUserAction,
