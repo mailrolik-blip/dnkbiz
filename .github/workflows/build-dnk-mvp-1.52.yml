@@ -1,0 +1,84 @@
+name: Build DNK MVP 1.52
+
+on:
+  push:
+    branches:
+      - ci/dnkbiz-mvp-1.52-build
+    paths:
+      - .github/workflows/build-dnk-mvp-1.52.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DNK_SOURCE_SHA: fb30f41cc2a7c925dae94a38977238b2d85dc71e
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_APP_URL: https://dnkbiz.ru
+      DATABASE_URL: postgresql://dnk_ci:dnk_ci_local_only@127.0.0.1:5432/dnk_ci?schema=public
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dnk_ci
+          POSTGRES_PASSWORD: dnk_ci_local_only
+          POSTGRES_DB: dnk_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dnk_ci -d dnk_ci"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 10
+    steps:
+      - name: Fetch pinned application source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: fb30f41cc2a7c925dae94a38977238b2d85dc71e
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Install and migrate the disposable build database
+        shell: bash
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = "$DNK_SOURCE_SHA"
+          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
+          npm ci --no-audit --no-fund
+          npm run db:generate
+          ./node_modules/.bin/prisma migrate deploy
+
+      - name: Production build with TypeScript checking
+        shell: bash
+        run: |
+          npm run build
+          test -s .next/BUILD_ID
+
+      - name: Archive release and calculate SHA-256
+        shell: bash
+        run: |
+          bundle_dir="$RUNNER_TEMP/dnkbiz-release"
+          mkdir -p "$bundle_dir"
+          git rev-parse HEAD > COMMIT_SHA
+          tar --exclude=./.git --exclude='./.env*' --exclude=./.next/cache \
+            -czf "$bundle_dir/dnkbiz-mvp-1.52.tar.gz" .
+          cd "$bundle_dir"
+          sha256sum dnkbiz-mvp-1.52.tar.gz | tee dnkbiz-mvp-1.52.tar.gz.sha256
+
+      - name: Upload Linux x86_64 release
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dnkbiz-mvp-1.52-linux-x86_64
+          path: ${{ runner.temp }}/dnkbiz-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
