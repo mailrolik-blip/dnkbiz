@@ -1,0 +1,198 @@
+name: DNK combined release for clients-prod-01
+
+on:
+  push:
+    branches: [release/vozrozhdenie-catalog-clients-prod-01]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dnkbiz
+          POSTGRES_PASSWORD: dnkbiz_ci
+          POSTGRES_DB: dnkbiz_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dnkbiz -d dnkbiz_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RELEASE_SHA: bc1c5f18fe782bf89331bbf537f246cee17a084c
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://dnkbiz:dnkbiz_ci@localhost:5432/dnkbiz_ci?schema=public
+      AUTH_SECRET: ci-only-synthetic-secret-not-for-production
+      TBANK_ENABLED: "false"
+      ENABLE_TEST_PAYMENTS: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Verify source and target
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(uname -m)" = x86_64
+          . /etc/os-release
+          test "$ID:$VERSION_ID" = ubuntu:24.04
+          openssl version | grep -E '^OpenSSL 3\.'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create synthetic CI environment file
+        run: |
+          cat > .env <<EOF
+          DATABASE_URL=${DATABASE_URL}
+          AUTH_SECRET=${AUTH_SECRET}
+          TBANK_ENABLED=false
+          ENABLE_TEST_PAYMENTS=false
+          EOF
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Checkout server baseline 1.52
+        uses: actions/checkout@v4
+        with:
+          ref: a04407cd2766eaee3eba5a373c08b97b0a5747c7
+          path: .baseline-152
+          sparse-checkout: prisma
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - name: Apply 1.52 migrations and create existing LMS data
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/dnkbiz-152"
+          mv .baseline-152 "$baseline"
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/prisma"
+          (cd "$baseline" && "$cli" migrate deploy --schema prisma/schema.prisma)
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { PrismaClient } from '@prisma/client';
+          const p = new PrismaClient();
+          try {
+            const versions = await p.$queryRaw`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
+            assert.equal(versions.length, 9);
+            assert.ok(versions.some(v => v.migration_name === '20260623143000_add_ai_assistant_admin_note'));
+            const user = await p.user.create({ data: { email: 'legacy-152@example.test', passwordHash: 'synthetic-only' } });
+            const course = await p.course.create({ data: { slug: 'legacy-152', title: 'Legacy course' } });
+            const lesson = await p.lesson.create({ data: { courseId: course.id, title: 'Legacy lesson', slug: 'legacy-lesson', position: 1 } });
+            await p.enrollment.create({ data: { courseId: course.id, userId: user.id } });
+            await p.lessonProgress.create({ data: { lessonId: lesson.id, userId: user.id, completed: true, answer: 'saved on 1.52' } });
+            console.log('Baseline migrations:', versions.length, '| enrollment and progress recorded');
+          } finally {
+            await p.$disconnect();
+          }
+          JS
+
+      - name: Generate Next.js route types
+        run: npx next typegen
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        run: npm run build
+
+      - name: Package Linux x86_64 release
+        run: |
+          set -euo pipefail
+          npm prune --omit=dev --ignore-scripts
+          bundle="$RUNNER_TEMP/dnkbiz-package"
+          output="$RUNNER_TEMP/dnkbiz-output"
+          mkdir -p "$bundle" "$output"
+          git archive "$RELEASE_SHA" | tar -xf - -C "$bundle"
+          rm -rf .next/cache
+          mv .next node_modules "$bundle/"
+          printf 'commit=%s\nnode=%s\nplatform=%s\nglibc=%s\n' "$RELEASE_SHA" "$(node --version)" "$(uname -sm)" "$(getconf GNU_LIBC_VERSION)" > "$bundle/BUILD-INFO.txt"
+          archive="dnkbiz-clients-prod-01-linux-x86_64-${RELEASE_SHA:0:8}.tar.gz"
+          tar -czf "$output/$archive" -C "$bundle" .
+          cd "$output"
+          sha256sum "$archive" | tee SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cat "$bundle/BUILD-INFO.txt"
+          {
+            echo '### Release package'
+            echo '~~~text'
+            cat "$bundle/BUILD-INFO.txt" SHA256SUMS
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify unpacked release with login and draft restore
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/dnkbiz-verify"
+          tar -xzf "$RUNNER_TEMP"/dnkbiz-output/*.tar.gz -C "$RUNNER_TEMP/dnkbiz-verify"
+          cd "$RUNNER_TEMP/dnkbiz-verify"
+          test ! -e .env
+          test -f node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node
+          ldd node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node | tee "$RUNNER_TEMP/prisma-ldd.log"
+          if grep -q 'not found' "$RUNNER_TEMP/prisma-ldd.log"; then exit 1; fi
+          touch .env
+          ./node_modules/.bin/prisma -v
+          ./node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
+          ./node_modules/.bin/prisma migrate status --schema prisma/schema.prisma
+          rm .env
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { PrismaClient } from '@prisma/client';
+          const p = new PrismaClient();
+          try {
+            const versions = await p.$queryRaw`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
+            assert.equal(versions.length, 12);
+            const user = await p.user.findUniqueOrThrow({ where: { email: 'legacy-152@example.test' } });
+            const course = await p.course.findUniqueOrThrow({ where: { slug: 'legacy-152' } });
+            assert.equal(await p.enrollment.count({ where: { userId: user.id, courseId: course.id } }), 1);
+            const progress = await p.lessonProgress.findFirstOrThrow({ where: { userId: user.id, lesson: { courseId: course.id } } });
+            assert.equal(progress.completed, true);
+            assert.equal(progress.answer, 'saved on 1.52');
+            console.log('Upgraded migrations:', versions.length, '| legacy enrollment and lesson progress preserved');
+          } finally {
+            await p.$disconnect();
+          }
+          JS
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/dnkbiz-start.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3100/api/business/diagnostic || true)
+            if [ "$status" = "401" ]; then
+              npm run business:signals-smoke
+              npm run business:diagnostic-smoke
+              npm run business:profile-smoke
+              npm run business:login-smoke
+              node scripts/education-registry-smoke.mjs
+              echo 'Registry re-import and showcase checks passed.'
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/dnkbiz-start.log"
+          exit 1
+
+      - name: Upload release archive and SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: dnkbiz-mvp-1.53-linux-x86_64-bc1c5f18
+          path: ${{ runner.temp }}/dnkbiz-output/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
