@@ -81,7 +81,9 @@ jobs:
         run: |
           set -euo pipefail
           baseline="$RUNNER_TEMP/dnkbiz-152"
-          mv .baseline-152 "$baseline"
+          mkdir "$baseline"
+          mv .baseline-152/prisma "$baseline/"
+          mv .baseline-152 "$RUNNER_TEMP/dnkbiz-152-checkout"
           cli="$GITHUB_WORKSPACE/node_modules/.bin/prisma"
           (cd "$baseline" && "$cli" migrate deploy --schema prisma/schema.prisma)
           node --input-type=module <<'JS'
