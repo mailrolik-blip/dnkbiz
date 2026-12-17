@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      DNK_SOURCE_SHA: fb30f41cc2a7c925dae94a38977238b2d85dc71e
+      DNK_SOURCE_SHA: a04407cd2766eaee3eba5a373c08b97b0a5747c7
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_APP_URL: https://dnkbiz.ru
       DATABASE_URL: postgresql://dnk_ci:dnk_ci_local_only@127.0.0.1:5432/dnk_ci?schema=public
@@ -38,7 +38,7 @@ jobs:
       - name: Fetch pinned application source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: fb30f41cc2a7c925dae94a38977238b2d85dc71e
+          ref: a04407cd2766eaee3eba5a373c08b97b0a5747c7
           persist-credentials: false
 
       - name: Install Node.js
