@@ -396,6 +396,7 @@ export default async function AdminPage() {
         adminEmail={user.email}
         adminUserId={user.id}
         initialData={data}
+        n8nWorkflowUrl={null}
       />
     </main>
   );

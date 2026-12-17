@@ -50,6 +50,7 @@ export default async function DashboardPage() {
   return (
     <DashboardClient
       activity={activity}
+      aiAssistantRequest={null}
       freeCourses={freeCourses}
       myCourses={myCourses}
       paidCourses={paidCourses}
