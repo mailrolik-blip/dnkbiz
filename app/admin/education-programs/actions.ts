@@ -5,13 +5,30 @@ import { redirect } from 'next/navigation';
 
 import { getOptionalCurrentUser } from '@/lib/auth';
 import { buildAuthHref } from '@/lib/auth-intent';
+import { normalizeProgramTitle, parseEducationRegistry, saveEducationDrafts } from '@/lib/education-registry.mjs';
 import prisma from '@/lib/prisma';
 
 const catalogPath = '/admin/education-programs';
 
-function normalizeTitle(title: string) {
-  return title.normalize('NFKC').toLowerCase().replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export async function importEducationRegistry(form: FormData) {
+  const user = await getOptionalCurrentUser();
+  if (!user) redirect(buildAuthHref('login', catalogPath));
+  if (user.role !== 'ADMIN') redirect('/lk');
+
+  const file = form.get('registry');
+  if (!(file instanceof File) || file.size === 0 || file.size > 200_000) {
+    redirect(`${catalogPath}?result=import-invalid`);
+  }
+  try {
+    await saveEducationDrafts(prisma, parseEducationRegistry(await file.text()));
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      redirect(`${catalogPath}?result=duplicate`);
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError) throw error;
+    redirect(`${catalogPath}?result=import-invalid`);
+  }
+  redirect(`${catalogPath}?result=imported`);
 }
 
 function textField(form: FormData, name: string, limit: number) {
@@ -29,7 +46,7 @@ export async function saveEducationProgram(id: number | null, form: FormData) {
 
   const registryCode = textField(form, 'registryCode', 100).normalize('NFKC').toUpperCase();
   const title = textField(form, 'title', 200);
-  const normalizedTitle = normalizeTitle(title);
+  const normalizedTitle = normalizeProgramTitle(title);
   const courseValue = textField(form, 'courseId', 10);
   const priceValue = textField(form, 'proposedPriceRub', 10);
   const courseId = courseValue ? Number(courseValue) : null;
@@ -57,7 +74,7 @@ export async function saveEducationProgram(id: number | null, form: FormData) {
   if (courseId !== null && !courses.some((course) => course.id === courseId)) {
     redirect(`${catalogPath}?result=invalid`);
   }
-  const matchingCourses = courses.filter((course) => normalizeTitle(course.title) === normalizedTitle);
+  const matchingCourses = courses.filter((course) => normalizeProgramTitle(course.title) === normalizedTitle);
   if (matchingCourses.length > 0 && !matchingCourses.some((course) => course.id === courseId)) {
     redirect(`${catalogPath}?result=link`);
   }

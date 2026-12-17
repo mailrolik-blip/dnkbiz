@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Manrope } from 'next/font/google';
 
 import MobileBottomNav from '@/components/mobile-bottom-nav';
+import { publicBrandLead, publicBrandName } from '@/lib/public-site';
 
 import './globals.css';
 
@@ -17,9 +18,8 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Бизнес школа ДНК',
-  description:
-    'Онлайн-курсы DNK: бесплатная регистрация, каталог курсов, бесплатные уроки и обучение в личном кабинете Бизнес школы ДНК.',
+  title: { default: publicBrandName, template: '%s | ' + publicBrandName },
+  description: publicBrandLead,
 };
 
 export default function RootLayout({

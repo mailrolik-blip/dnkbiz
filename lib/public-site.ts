@@ -1,22 +1,22 @@
 import { accountingCoursePublicProfile } from '@/lib/course-content/1c-accounting-83.js';
 
-export const publicBrandName = 'Бизнес школа ДНК';
-
-export const publicBrandLead =
-  'Онлайн-курсы DNK: бесплатная регистрация, каталог курсов, бесплатные и ознакомительные уроки, обучение и прогресс в личном кабинете.';
+export const publicBrandName = 'Бизнес-платформа Ирины Бердниковой';
+export const publicBrandLead = 'Помогаем определить потребности, подобрать и внедрить цифровые решения, обучить сотрудников';
 
 export const publicPrimaryNav = [
-  { href: '/catalog', label: 'Каталог' },
-  { href: '/ai-assistant', label: 'AI-помощник' },
-  { href: '/help', label: 'Помощь' },
-  { href: '/contacts', label: 'Контакты' },
+  { href: '/automation', label: 'Автоматизация бизнеса' },
+  { href: '/education', label: 'Образование' },
+  { href: '/diagnostics', label: 'Диагностика' },
+  { href: '/lk', label: 'Личный кабинет' },
 ] as const;
 
 export const publicFooterGroups = [
   {
-    title: 'Школа',
+    title: 'Платформа',
     links: [
       { href: '/', label: 'Главная' },
+      { href: '/about', label: 'О платформе' },
+      { href: '/about#irina', label: 'Об Ирине' },
       { href: '/catalog', label: 'Каталог' },
       { href: '/ai-assistant', label: 'AI-помощник' },
       { href: '/contacts', label: 'Контакты' },

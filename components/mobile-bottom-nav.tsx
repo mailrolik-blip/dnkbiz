@@ -140,6 +140,7 @@ export default function MobileBottomNav() {
   }
 
   const isAdminRoute = pathname.startsWith('/admin');
+  const isPlatformPage = ['/', '/automation', '/education', '/diagnostics', '/about', '/contacts'].includes(pathname);
 
   const items: MobileNavItem[] = isAdminRoute
     ? [
@@ -174,7 +175,12 @@ export default function MobileBottomNav() {
           label: 'Ещё',
         },
       ]
-    : [
+    : isPlatformPage ? [
+        { href: '/automation', icon: <HomeIcon />, isActive: pathname === '/automation', label: 'Автоматизация' },
+        { href: '/education', icon: <CoursesIcon />, isActive: pathname === '/education', label: 'Образование' },
+        { href: '/diagnostics', icon: <TeacherIcon />, isActive: pathname === '/diagnostics', label: 'Диагностика' },
+        { href: '/lk', icon: <ProfileIcon />, isActive: false, label: 'Кабинет' },
+      ] : [
         {
           href: '/',
           icon: <HomeIcon />,

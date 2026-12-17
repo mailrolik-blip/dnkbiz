@@ -7,7 +7,8 @@ import { getOptionalCurrentUser } from '@/lib/auth';
 import { buildAuthHref } from '@/lib/auth-intent';
 import prisma from '@/lib/prisma';
 
-import { saveEducationProgram } from './actions';
+import { findEducationMatches } from '@/lib/education-registry.mjs';
+import { importEducationRegistry, saveEducationProgram } from './actions';
 
 export const metadata: Metadata = {
   title: 'Каталог «Возрождение» | Админка',
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
 
 const messages = new Map([
   ['saved', 'Черновик сохранён.'],
+  ['imported', 'Реестр сохранён в черновиках. Проверьте возможные совпадения с курсами ДНК.'],
+  ['import-invalid', 'Выберите исходный CSV реестра размером до 200 КБ и проверьте его структуру.'],
   ['invalid', 'Проверьте поля и выбранный курс.'],
   ['duplicate', 'Запись с таким кодом, названием или курсом уже есть. Отредактируйте её.'],
   ['link', 'Найден курс с таким названием. Выберите его в поле «Курс ДНК».'],
@@ -78,17 +81,32 @@ export default async function AdminEducationProgramsPage({
       <h1>Каталог «Возрождение»</h1>
       <p>Программы и цены в этом реестре видны только администраторам.</p>
       {message && <p role="status">{message}</p>}
+      <form className="panel" action={importEducationRegistry}>
+        <label>Исходный CSV <input type="file" name="registry" accept=".csv,text/csv" required /></label>
+        <button className="secondary-button" type="submit">Импортировать черновики</button>
+      </form>
       <details>
         <summary>Добавить программу</summary>
         <ProgramForm courses={courses} />
       </details>
       {programs.length === 0 && <p>Реестр пока пуст.</p>}
-      {programs.map((program) => (
+      {programs.map((program) => {
+        const sources = Array.isArray(program.sources) ? program.sources.flatMap((row) =>
+          row && typeof row === 'object' && !Array.isArray(row) &&
+          typeof row.code === 'string' && typeof row.sheet === 'string' && typeof row.line === 'number'
+            ? [{ code: row.code, sheet: row.sheet, line: row.line, lmsCandidate: typeof row.lmsCandidate === 'string' ? row.lmsCandidate : null }]
+            : [],
+        ) : [];
+        const match = findEducationMatches([{ ...program, sources }], courses)[0];
+        return (
         <details key={program.id}>
           <summary>{program.title} ({program.registryCode})</summary>
+          {sources.length > 0 && <p>Источник: {sources.map((row) => `${row.sheet}, строка ${row.line} (${row.code})`).join('; ')}</p>}
+          {match && <p>Сверка с LMS: {match.matches.map((course) => course.title).join(', ') || match.candidateSlugs.join(', ')}</p>}
           <ProgramForm program={program} courses={courses} />
         </details>
-      ))}
+        );
+      })}
     </main>
   );
 }

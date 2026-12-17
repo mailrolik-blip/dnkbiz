@@ -8,7 +8,6 @@ import { buildAuthHref } from '@/lib/auth-intent';
 import {
   publicBrandLead,
   publicBrandName,
-  publicContact,
   publicFooterGroups,
   publicPrimaryNav,
 } from '@/lib/public-site';
@@ -47,11 +46,7 @@ export function PublicHeader({ user }: { user: PublicUser }) {
         </nav>
 
         <div className="public-top-nav__actions">
-          {user ? (
-            <Link href="/lk" className="secondary-button">
-              Личный кабинет
-            </Link>
-          ) : pathname === '/login' ? (
+          {user ? null : pathname === '/login' ? (
             <Link href={registerHref} className="secondary-button">
               Регистрация
             </Link>
@@ -80,24 +75,11 @@ export function PublicFooter() {
     <footer className="site-footer public-footer">
       <div className="public-footer__lead-block">
         <div className="public-footer__brand">
-          <span className="eyebrow">Бизнес школа ДНК</span>
           <h2>{publicBrandName}</h2>
           <p className="site-footer__lead">{publicBrandLead}</p>
         </div>
 
-        <div className="public-footer__contact-card">
-          <strong>Контакты</strong>
-          <div className="public-contact-list public-contact-list--stack">
-            <a href={publicContact.phoneHref}>{publicContact.phoneLabel}</a>
-            <a href={publicContact.telegramHref} rel="noreferrer" target="_blank">
-              Telegram {publicContact.telegramLabel}
-            </a>
-            <a href={publicContact.instagramHref} rel="noreferrer" target="_blank">
-              Instagram {publicContact.instagramLabel}
-            </a>
-          </div>
-          <p>{publicContact.locationLabel}</p>
-        </div>
+        <div className="public-footer__contact-card"><Link href="/contacts">Контакты</Link></div>
       </div>
 
       <div className="site-footer__cols public-footer__cols">
@@ -116,7 +98,7 @@ export function PublicFooter() {
       </div>
 
       <div className="footer-note public-footer__bottom">
-        <span>© 2026 {publicBrandName}. Все права защищены.</span>
+        <span>{publicBrandName}</span>
         <div className="footer-note__links">
           <Link href="/privacy">Политика конфиденциальности</Link>
           <Link href="/terms">Оферта и условия</Link>

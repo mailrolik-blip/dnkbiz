@@ -93,3 +93,6 @@ jobs:
 
       - name: Login, save, logout, login, and restore diagnostic draft
         run: npm run business:login-smoke
+
+      - name: Education registry and public showcase smoke
+        run: node scripts/education-registry-smoke.mjs

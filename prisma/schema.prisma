@@ -172,6 +172,7 @@ model EducationProgram {
   duration      String?
   enrollmentTerms String?
   proposedPriceRub Int?
+  sources       Json?
   courseId      Int?     @unique
   course        Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
