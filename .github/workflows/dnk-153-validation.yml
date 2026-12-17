@@ -1,0 +1,76 @@
+name: DNK MVP 1.53 validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [staging/dnk-mvp-153-integration]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dnkbiz
+          POSTGRES_PASSWORD: dnkbiz_ci
+          POSTGRES_DB: dnkbiz_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dnkbiz -d dnkbiz_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://dnkbiz:dnkbiz_ci@localhost:5432/dnkbiz_ci?schema=public
+      AUTH_SECRET: ci-only-synthetic-secret-not-for-production
+      TBANK_ENABLED: "false"
+      ENABLE_TEST_PAYMENTS: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create synthetic CI environment file
+        run: |
+          cat > .env <<EOF
+          DATABASE_URL=${DATABASE_URL}
+          AUTH_SECRET=${AUTH_SECRET}
+          TBANK_ENABLED=false
+          ENABLE_TEST_PAYMENTS=false
+          EOF
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Apply migrations to isolated PostgreSQL
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Diagnostic signal tests
+        run: npm run business:signals-smoke
+
+      - name: Diagnostic persistence and fresh-session restore tests
+        run: npm run business:diagnostic-smoke
+
+      - name: Business profile isolation tests
+        run: npm run business:profile-smoke
+
+      - name: Production build
+        run: npm run build

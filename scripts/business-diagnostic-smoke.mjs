@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+let prisma = new PrismaClient();
 const email = `business-smoke-${Date.now()}@example.test`;
 
 function assert(condition, message) {
@@ -35,8 +35,18 @@ try {
   const partial = await prisma.businessDiagnostic.update({ where: { id: diagnostic.id }, data: { answers: partialAnswers, completionPercent: completion(partialAnswers) } });
   assert(partial.completionPercent > 0 && partial.completionPercent < 100, 'partial completion percent saved');
 
+  // A fresh Prisma client represents a new authenticated session after logout/login.
+  await prisma.$disconnect();
+  prisma = new PrismaClient();
   const resumed = await prisma.businessDiagnostic.findFirst({ where: { userId: user.id, status: 'IN_PROGRESS' } });
-  assert(resumed?.answers && resumed.completionPercent === partial.completionPercent, 'resume uses stored answers');
+  assert(
+    resumed?.answers &&
+      resumed.completionPercent === partial.completionPercent &&
+      resumed.answers.industryKey === partialAnswers.industryKey &&
+      resumed.answers.businessModelKey === partialAnswers.businessModelKey &&
+      resumed.answers.employeeRangeKey === partialAnswers.employeeRangeKey,
+    'resume restores stored answers after a fresh authenticated session',
+  );
 
   const requiredValid = completion(partialAnswers) < 100;
   assert(requiredValid, 'required validation detects incomplete answers');
@@ -62,7 +72,7 @@ try {
   assert(completed?.status === 'COMPLETED', 'diagnostic completed');
   assert(updatedProfile?.profileStatus === 'COMPLETE', 'profile updated');
   assert(completed?.signals && completed.signals.has_crm === false && completed.signals.uses_1c === true, 'signals derived');
-  console.log(JSON.stringify({ ok: true, userId: user.id, diagnosticId: diagnostic.id }, null, 2));
+  console.log(JSON.stringify({ ok: true, freshSessionRestore: true, userId: user.id, diagnosticId: diagnostic.id }, null, 2));
 } finally {
   await prisma.user.deleteMany({ where: { email } });
   await prisma.$disconnect();
