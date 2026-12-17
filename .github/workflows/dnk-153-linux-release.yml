@@ -1,0 +1,142 @@
+name: DNK MVP 1.53 Linux release
+
+on:
+  push:
+    branches: [release/mvp-1.53-linux]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dnkbiz
+          POSTGRES_PASSWORD: dnkbiz_ci
+          POSTGRES_DB: dnkbiz_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dnkbiz -d dnkbiz_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RELEASE_SHA: 7b497b69a27ab5fc97b6c532fe69b5d1fd1f1e8b
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://dnkbiz:dnkbiz_ci@localhost:5432/dnkbiz_ci?schema=public
+      AUTH_SECRET: ci-only-synthetic-secret-not-for-production
+      TBANK_ENABLED: "false"
+      ENABLE_TEST_PAYMENTS: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+
+      - name: Verify source and target
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(uname -m)" = x86_64
+          node --version || true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create synthetic CI environment file
+        run: |
+          cat > .env <<EOF
+          DATABASE_URL=${DATABASE_URL}
+          AUTH_SECRET=${AUTH_SECRET}
+          TBANK_ENABLED=false
+          ENABLE_TEST_PAYMENTS=false
+          EOF
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Apply migrations to isolated PostgreSQL
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Generate Next.js route types
+        run: npx next typegen
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Diagnostic signal tests
+        run: npm run business:signals-smoke
+
+      - name: Diagnostic persistence and fresh-session restore tests
+        run: npm run business:diagnostic-smoke
+
+      - name: Business profile isolation tests
+        run: npm run business:profile-smoke
+
+      - name: Production build
+        run: npm run build
+
+      - name: Package Linux x86_64 release
+        run: |
+          set -euo pipefail
+          npm prune --omit=dev --ignore-scripts
+          bundle="$RUNNER_TEMP/dnkbiz-package"
+          output="$RUNNER_TEMP/dnkbiz-output"
+          mkdir -p "$bundle" "$output"
+          git archive "$RELEASE_SHA" | tar -xf - -C "$bundle"
+          rm -rf .next/cache
+          mv .next node_modules "$bundle/"
+          printf 'commit=%s\nnode=%s\nplatform=%s\nglibc=%s\n' "$RELEASE_SHA" "$(node --version)" "$(uname -sm)" "$(getconf GNU_LIBC_VERSION)" > "$bundle/BUILD-INFO.txt"
+          archive="dnkbiz-mvp-1.53-linux-x86_64-${RELEASE_SHA:0:8}.tar.gz"
+          tar -czf "$output/$archive" -C "$bundle" .
+          cd "$output"
+          sha256sum "$archive" | tee SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cat "$bundle/BUILD-INFO.txt"
+          {
+            echo '### Release package'
+            echo '~~~text'
+            cat "$bundle/BUILD-INFO.txt" SHA256SUMS
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify unpacked release with login and draft restore
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/dnkbiz-verify"
+          tar -xzf "$RUNNER_TEMP"/dnkbiz-output/*.tar.gz -C "$RUNNER_TEMP/dnkbiz-verify"
+          cd "$RUNNER_TEMP/dnkbiz-verify"
+          test ! -e .env
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/dnkbiz-start.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3100/api/business/diagnostic || true)
+            if [ "$status" = "401" ]; then
+              npm run business:login-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/dnkbiz-start.log"
+          exit 1
+
+      - name: Upload release archive and SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: dnkbiz-mvp-1.53-linux-x86_64-7b497b69
+          path: ${{ runner.temp }}/dnkbiz-output/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
