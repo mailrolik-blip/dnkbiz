@@ -58,10 +58,16 @@ jobs:
           ./node_modules/.bin/prisma migrate deploy
 
       - name: Production build with TypeScript checking
+        id: production
         shell: bash
         run: |
           npm run build
           test -s .next/BUILD_ID
+
+      - name: Report all TypeScript errors after a failed build
+        if: failure() && steps.production.outcome == 'failure'
+        shell: bash
+        run: ./node_modules/.bin/tsc --noEmit --pretty false
 
       - name: Archive release and calculate SHA-256
         shell: bash
