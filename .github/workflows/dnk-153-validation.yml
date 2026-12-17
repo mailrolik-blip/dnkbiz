@@ -74,3 +74,19 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Start production app for login and draft restore test
+        run: |
+          npm run start:local > /tmp/dnkbiz-next.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3100/api/business/diagnostic || true)
+            if [ "$status" = "401" ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/dnkbiz-next.log
+          exit 1
+
+      - name: Login, save, logout, login, and restore diagnostic draft
+        run: npm run business:login-smoke

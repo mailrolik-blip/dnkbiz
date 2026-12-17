@@ -65,6 +65,7 @@
     "visual:ai-usage": "npm run visual:build --silent && node ai/agent/visual_composer/dist/index.js --ai-usage",
     "visual:ai-usage:reset": "npm run visual:build --silent && node ai/agent/visual_composer/dist/index.js --ai-usage-reset",
     "business:diagnostic-smoke": "node scripts/business-diagnostic-smoke.mjs",
+    "business:login-smoke": "node scripts/business-diagnostic-login-smoke.mjs",
     "business:signals-smoke": "node scripts/business-signals-smoke.mjs",
     "business:profile-smoke": "node scripts/business-profile-smoke.mjs",
     "visual:api:test": "node ai/agent/visual_composer/scripts/test-api-compose.mjs",
