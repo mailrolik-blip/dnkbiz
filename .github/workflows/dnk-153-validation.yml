@@ -60,6 +60,9 @@ jobs:
       - name: Apply migrations to isolated PostgreSQL
         run: npx prisma migrate deploy --schema prisma/schema.prisma
 
+      - name: Generate Next.js route types
+        run: npx next typegen
+
       - name: TypeScript check
         run: npx tsc --noEmit
 
