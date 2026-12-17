@@ -259,3 +259,19 @@ The visual bot production direction moves from asset-first reuse toward autonomo
 - final composite runs QA and records critic/repair diagnostics.
 
 Approved asset packs remain in the plan as cache/reference/manual override/fallback.
+
+## DNK MVP 1.53 Business Profile Foundation
+
+Implemented foundation for DNK Business OS:
+
+- `BusinessProfile` stores the user's primary MVP company/process profile.
+- `BusinessDiagnostic` stores versioned diagnostic snapshots with `answers` and server-derived `signals`.
+- Diagnostic v1 is schema-as-code, deterministic, and does not call AI.
+- `/onboarding/business` supports resumable autosave.
+- `/lk` shows profile setup/progress/completed summary.
+- `/lk/business` shows human-readable current state and a placeholder for the future Improvement Map.
+- `/admin/business` allows read-only inspection of profile status, diagnostic status, answers and derived signals.
+
+Next production work:
+
+- DNK MVP 1.54 should build Business Improvement Map rules that consume `BusinessSignals`.

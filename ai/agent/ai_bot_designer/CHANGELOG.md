@@ -410,3 +410,18 @@ Recommended commit message:
 ```text
 DNK MVP 1.51: add autonomous multi-pass AI visual pipeline
 ```
+
+## DNK MVP 1.53: add business profile and diagnostic foundation
+
+- Added `BusinessProfile` and `BusinessDiagnostic` domain models.
+- Added versioned diagnostic schema v1 with short self-service business onboarding.
+- Added deterministic server-side validation, answer-to-profile mapping and business signal derivation.
+- Added authenticated business diagnostic APIs, resumable `/onboarding/business`, `/lk/business`, and `/admin/business` inspection.
+- Added `/lk` Business OS profile card without blocking existing Academy/LMS flows.
+- Added business diagnostic/profile/signals smoke scripts.
+
+Recommended commit message:
+
+```text
+DNK MVP 1.53: add business profile and diagnostic foundation
+```

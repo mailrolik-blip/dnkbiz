@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -396,6 +396,11 @@ export default async function AdminPage() {
         adminEmail={user.email}
         adminUserId={user.id}
         initialData={data}
+        n8nWorkflowUrl={
+          process.env.N8N_ASSISTANT_WORKFLOW_URL?.trim() ||
+          process.env.N8N_WORKFLOW_URL?.trim() ||
+          null
+        }
       />
     </main>
   );

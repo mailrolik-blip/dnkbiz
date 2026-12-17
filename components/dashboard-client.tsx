@@ -35,6 +35,14 @@ type DashboardClientProps = {
     pain: string;
     status: 'NEW' | 'REVIEWED' | 'IN_PROGRESS' | 'READY' | 'CLOSED';
   } | null;
+  businessProfileSummary: {
+    status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETE';
+    progress: number;
+    industryLabel: string | null;
+    sizeLabel: string | null;
+    automationLabel: string | null;
+    aiLabel: string | null;
+  };
   freeCourses: CatalogCourseCard[];
   myCourses: CatalogCourseCard[];
   paidCourses: CatalogCourseCard[];
@@ -403,6 +411,44 @@ function DashboardAiAssistantToolCard({
   );
 }
 
+function DashboardBusinessProfileCard({
+  summary,
+}: {
+  summary: DashboardClientProps['businessProfileSummary'];
+}) {
+  const isComplete = summary.status === 'COMPLETE';
+  const isProgress = summary.status === 'IN_PROGRESS';
+  return (
+    <article className="panel dashboard-business-card">
+      <div className="dashboard-ai-card__copy">
+        <div className="badge-row">
+          <span className={isComplete ? 'badge badge-complete' : 'badge badge-pending'}>
+            {isComplete ? 'Профиль заполнен' : isProgress ? `${summary.progress}% заполнено` : 'Не настроен'}
+          </span>
+        </div>
+        <span className="eyebrow">Business OS</span>
+        <h2>{isComplete ? 'Профиль бизнеса' : isProgress ? 'Продолжить диагностику' : 'Настройте профиль бизнеса'}</h2>
+        <p className="panel-copy">
+          {isComplete
+            ? `${summary.industryLabel || 'Отрасль не указана'}. ${summary.sizeLabel || 'Размер не определён'}.`
+            : 'Ответьте на несколько вопросов — DNK сможет учитывать особенности вашей компании.'}
+        </p>
+        {isComplete ? (
+          <div className="business-mini-summary">
+            <span>{summary.automationLabel || 'Автоматизация не определена'}</span>
+            <span>{summary.aiLabel || 'AI не определён'}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className="dashboard-ai-card__actions">
+        <Link className="primary-button" href={isComplete ? '/lk/business' : '/onboarding/business'}>
+          {isComplete ? 'Открыть профиль' : isProgress ? 'Продолжить диагностику' : 'Начать диагностику'}
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 function DashboardCourseCard({
   course,
   mode,
@@ -538,6 +584,7 @@ function DashboardCourseCard({
 export default function DashboardClient({
   activity,
   aiAssistantRequest,
+  businessProfileSummary,
   freeCourses,
   myCourses,
   paidCourses,
@@ -1071,6 +1118,7 @@ export default function DashboardClient({
         </section>
 
         <DashboardAiAssistantToolCard request={aiAssistantRequest} />
+        <DashboardBusinessProfileCard summary={businessProfileSummary} />
 
         {desktopPendingCourses.length > 0 ? (
           <section className="panel dashboard-section dashboard-desktop-only">

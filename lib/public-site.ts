@@ -7,6 +7,7 @@ export const publicBrandLead =
 
 export const publicPrimaryNav = [
   { href: '/catalog', label: 'Каталог' },
+  { href: '/ai-assistant', label: 'AI-помощник' },
   { href: '/help', label: 'Помощь' },
   { href: '/contacts', label: 'Контакты' },
 ] as const;
@@ -17,6 +18,7 @@ export const publicFooterGroups = [
     links: [
       { href: '/', label: 'Главная' },
       { href: '/catalog', label: 'Каталог' },
+      { href: '/ai-assistant', label: 'AI-помощник' },
       { href: '/contacts', label: 'Контакты' },
     ],
   },

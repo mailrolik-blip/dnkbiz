@@ -49,3 +49,11 @@ Recommended commit message for this task:
 ```text
 DNK MVP 1.52: add cost-controlled Visual Recipe engine
 ```
+
+- 1.53: business profile and diagnostic foundation
+
+Recommended commit message for this task:
+
+```text
+DNK MVP 1.53: add business profile and diagnostic foundation
+```
