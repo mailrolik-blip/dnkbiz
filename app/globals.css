@@ -14709,3 +14709,59 @@ a.bento-card:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* RC2: shared layout and contrast for the business profile flow. */
+.page-shell.dashboard-page,
+.page-shell.business-onboarding-page,
+.page-shell.business-profile-page {
+  width: 100%;
+  max-width: var(--page-content-max);
+  margin-inline: auto;
+}
+
+.business-diagnostic-shell { max-width: none; }
+
+.business-profile-page .business-summary-item,
+.dashboard-business-card .business-mini-summary span {
+  background: var(--background-soft);
+  border-color: var(--line);
+  color: var(--foreground);
+}
+
+.business-onboarding-page .business-diagnostic-actions {
+  position: static;
+  background: var(--background-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.business-onboarding-page .business-diagnostic-actions .secondary-button {
+  background: var(--background-soft);
+  border: 1px solid var(--muted);
+  color: var(--foreground);
+}
+
+.business-onboarding-page .business-diagnostic-actions .secondary-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dashboard-business-card .dashboard-ai-card__actions {
+  align-self: start;
+  min-width: 0;
+}
+
+.dashboard-business-card .dashboard-ai-card__actions .primary-button {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  white-space: normal;
+}
+
+@media (max-width: 719px) {
+  .business-onboarding-page .top-nav .brand,
+  .business-profile-page .top-nav .brand,
+  .dashboard-page .top-nav .brand { min-width: 0; overflow-wrap: anywhere; }
+}

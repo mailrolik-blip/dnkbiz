@@ -9,6 +9,7 @@ import LearnerActivity from '@/components/learner-activity';
 import type { LearnerActivitySnapshot } from '@/lib/learner-activity';
 import { getCourseCatalogHref, type CatalogCourseCard } from '@/lib/lms-catalog';
 import { getActiveOrderActionLabel } from '@/lib/payments/constants';
+import { publicBrandName } from '@/lib/public-site';
 import {
   canOpenCourseRoute,
   formatCoursePrice,
@@ -423,7 +424,7 @@ function DashboardBusinessProfileCard({
       <div className="dashboard-ai-card__copy">
         <div className="badge-row">
           <span className={isComplete ? 'badge badge-complete' : 'badge badge-pending'}>
-            {isComplete ? 'Профиль заполнен' : isProgress ? `${summary.progress}% заполнено` : 'Не настроен'}
+            {isComplete ? 'Профиль заполнен' : isProgress ? `${Math.min(99, summary.progress)}% заполнено` : 'Не настроен'}
           </span>
         </div>
         <span className="eyebrow">Business OS</span>
@@ -908,7 +909,7 @@ export default function DashboardClient({
       <div className="top-nav">
         <Link className="brand" href="/">
           <span className="brand-mark" />
-          <span>Бизнес школа ДНК</span>
+          <span>{publicBrandName}</span>
         </Link>
 
         <div className="row-actions" style={{ marginTop: 0 }}>

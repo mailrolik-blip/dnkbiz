@@ -13,6 +13,7 @@ import {
   reportingLabel,
 } from '@/lib/business-diagnostic/labels';
 import { getCompletedBusinessProfile } from '@/lib/business-diagnostic/service';
+import { publicBrandName } from '@/lib/public-site';
 
 export const metadata: Metadata = {
   title: 'Профиль бизнеса | ДНК',
@@ -30,7 +31,7 @@ export default async function BusinessProfilePage() {
       <div className="top-nav">
         <Link className="brand" href="/lk">
           <span className="brand-mark" />
-          <span>Бизнес школа ДНК</span>
+          <span>{publicBrandName}</span>
         </Link>
         <div className="row-actions" style={{ marginTop: 0 }}>
           <Link className="ghost-button" href="/lk">ЛК</Link>
@@ -52,6 +53,7 @@ export default async function BusinessProfilePage() {
           <header className="business-profile-hero panel">
             <span className="eyebrow">Профиль бизнеса</span>
             <h1>Профиль бизнеса</h1>
+            <span className="badge badge-complete">100% · Профиль сформирован</span>
             <p className="panel-copy">Структурированное описание компании и текущего состояния процессов.</p>
             <div className="business-summary-grid">
               <SummaryItem label="Компания" value={profile.companyName || 'Не указано'} />

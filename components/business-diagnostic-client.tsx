@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { DiagnosticAnswers, DiagnosticQuestion } from '@/lib/business-diagnostic/types';
+import { calculateCompletionPercent } from '@/lib/business-diagnostic/validation';
 
 type DiagnosticPayload = {
   schemaVersion: number;
@@ -36,7 +37,8 @@ export default function BusinessDiagnosticClient({ initialPayload }: Props) {
     [initialPayload.questions, answers.industryKey]
   );
   const question = visibleQuestions[Math.min(step, visibleQuestions.length - 1)];
-  const progress = Math.round(((Math.min(step, visibleQuestions.length - 1) + 1) / visibleQuestions.length) * 100);
+  const answeredPercent = calculateCompletionPercent(answers);
+  const progress = Math.min(99, answeredPercent);
 
   function setAnswer(key: string, value: string | string[]) {
     setAnswers((current) => ({ ...current, [key]: value }));
@@ -89,7 +91,7 @@ export default function BusinessDiagnosticClient({ initialPayload }: Props) {
         <div className="business-progress">
           <div className="business-progress__meta">
             <span>Шаг {Math.min(step, visibleQuestions.length - 1) + 1} из {visibleQuestions.length}</span>
-            <span>{progress}%</span>
+            <span>{answeredPercent === 100 ? 'Ответы заполнены · осталось отправить' : `${progress}% заполнено`}</span>
           </div>
           <div className="progress-line">
             <div className="progress-fill" style={{ width: `${progress}%` }} />
