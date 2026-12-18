@@ -6,9 +6,10 @@ import BusinessDiagnosticClient from '@/components/business-diagnostic-client';
 import { getOptionalCurrentUser } from '@/lib/auth';
 import { buildAuthHref } from '@/lib/auth-intent';
 import { getDiagnosticPayload } from '@/lib/business-diagnostic/service';
+import { publicBrandName } from '@/lib/public-site';
 
 export const metadata: Metadata = {
-  title: 'Диагностика бизнеса | ДНК',
+  title: 'Диагностика бизнеса',
 };
 
 export default async function BusinessOnboardingPage() {
@@ -21,7 +22,7 @@ export default async function BusinessOnboardingPage() {
       <div className="top-nav">
         <Link className="brand" href="/lk">
           <span className="brand-mark" />
-          <span>Бизнес школа ДНК</span>
+          <span>{publicBrandName}</span>
         </Link>
         <Link className="ghost-button" href="/lk">
           В кабинет

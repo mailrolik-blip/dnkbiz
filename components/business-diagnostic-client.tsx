@@ -140,6 +140,7 @@ function QuestionControl({ answers, question, setAnswer }: { answers: Diagnostic
           const checked = selected.includes(option.key);
           return (
             <button
+              aria-pressed={checked}
               className={`business-option ${checked ? 'business-option--selected' : ''}`}
               key={option.key}
               onClick={() => {
@@ -159,6 +160,7 @@ function QuestionControl({ answers, question, setAnswer }: { answers: Diagnostic
     <div className="business-option-grid">
       {question.options?.map((option) => (
         <button
+          aria-pressed={value === option.key}
           className={`business-option ${value === option.key ? 'business-option--selected' : ''}`}
           key={option.key}
           onClick={() => setAnswer(question.key, option.key)}
